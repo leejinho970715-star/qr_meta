@@ -1,0 +1,240 @@
+import QRCode from "qrcode";
+import {mountWorld} from "./world.js";
+
+const byId = id => document.getElementById(id);
+const connection = byId("connection");
+const dialog = byId("joinDialog");
+const form = byId("joinForm");
+const nickname = byId("nickname");
+const submit = byId("joinSubmit");
+const leave = byId("leaveButton");
+const join = byId("joinButton");
+const storageKey = "dalbit-visit";
+const clock = new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",hourCycle:"h23",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+const fullDate = new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"medium",timeStyle:"medium"});
+let member = null;
+try { member = JSON.parse(sessionStorage.getItem(storageKey)); } catch {}
+let joinToken = null;
+let link = "";
+let last = null;
+let toastTimer;
+let networkBusy = false;
+let world;
+
+try {
+  world = mountWorld(byId("world"));
+} catch (error) {
+  console.warn("3D 화면을 초기화하지 못했습니다.",error);
+  byId("worldError").hidden = false;
+  document.querySelector(".camera").hidden = true;
+  byId("stageHelp").hidden = true;
+  byId("demoNote").hidden = true;
+}
+
+function setMember(value) {
+  member = value;
+  try {
+    if (value) sessionStorage.setItem(storageKey,JSON.stringify(value));
+    else sessionStorage.removeItem(storageKey);
+  } catch {}
+  join.hidden = Boolean(value);
+  leave.hidden = !value;
+  if (last) world?.setVisitors(last.active,value?.id);
+}
+setMember(member);
+
+function toast(message) {
+  const element = byId("toast");
+  element.textContent = message;
+  element.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { element.hidden = true; },3400);
+}
+
+function openJoin() {
+  if (member || dialog.open) return;
+  byId("joinError").hidden = true;
+  dialog.showModal();
+  nickname.focus();
+}
+
+async function request(action, data) {
+  const response = await fetch("/api/"+action,{
+    ...(data ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)} : {}),
+    cache:"no-store",
+    signal:AbortSignal.timeout(8000)
+  });
+  if (!response.headers.get("content-type")?.includes("application/json")) throw new Error("캠프 서버에 연결할 수 없어요.");
+  const result = await response.json();
+  if (!response.ok) throw Object.assign(new Error(result.message),{status:response.status,expired:result.expired});
+  return result;
+}
+
+function timeSpent(seconds) {
+  const hours = Math.floor(seconds/3600);
+  const minutes = Math.floor(seconds/60)%60;
+  const parts = [];
+  if (hours) parts.push(hours+"시간");
+  if (minutes) parts.push(minutes+"분");
+  parts.push(seconds%60+"초");
+  return parts.join(" ");
+}
+
+function eventRow(event) {
+  const closing = event.type === "leave";
+  const row = document.createElement("div");
+  row.className = "event " + event.type;
+  const icon = document.createElement("span");
+  icon.className = "event-icon";
+  icon.setAttribute("aria-hidden","true");
+  icon.textContent = closing ? "−" : "+";
+  const body = document.createElement("div");
+  const name = document.createElement("span");
+  name.className = "event-name";
+  name.textContent = event.name;
+  const meta = document.createElement("span");
+  meta.className = "event-meta";
+  meta.textContent = closing ? (event.reason === "timeout" ? "연결 끊김" : "퇴장")+" · "+timeSpent(event.seconds) : "입장";
+  const time = document.createElement("time");
+  time.dateTime = new Date(event.at).toISOString();
+  time.title = fullDate.format(event.at)+" KST";
+  time.textContent = clock.format(event.at);
+  body.append(name,meta);
+  row.append(icon,body,time);
+  return row;
+}
+
+function render(data) {
+  if (JSON.stringify(last?.active) !== JSON.stringify(data.active)) {
+    world?.setVisitors(data.active,member?.id);
+    byId("stageCount").textContent = data.active.length;
+    byId("demoNote").hidden = !world || data.active.length > 0;
+  }
+  if (JSON.stringify(last?.events) !== JSON.stringify(data.events)) {
+    byId("activity").replaceChildren(...data.events.map(eventRow));
+    byId("emptyActivity").hidden = data.events.length > 0;
+  }
+  byId("sheetsStatus").textContent = {
+    unconfigured:"Google Sheets 미연결",
+    ready:"Google Sheets 첫 동기화 대기 중",
+    synced:"Google Sheets 동기화됨",
+    retry:"Google Sheets 재시도 중"
+  }[data.sheets];
+  if (!link || data.joinOrigin !== last?.joinOrigin) {
+    link = new URL("/?join=1",data.joinOrigin).href;
+    QRCode.toCanvas(byId("qr"),link,{width:132,margin:1,errorCorrectionLevel:"M",color:{dark:"#191827",light:"#fff7e9"}})
+      .catch(() => toast("QR 코드를 만들 수 없어요. 입장 링크를 사용해 주세요."));
+  }
+  last = data;
+}
+
+async function refresh() {
+  if (networkBusy) return;
+  networkBusy = true;
+  try {
+    const data = await request("state");
+    render(data);
+    connection.dataset.state = "online";
+    connection.lastElementChild.textContent = "실시간 연결";
+  } catch {
+    connection.dataset.state = "offline";
+    connection.lastElementChild.textContent = "재연결 중";
+  } finally {
+    networkBusy = false;
+  }
+}
+
+async function heartbeat() {
+  const current = member;
+  if (!current) return;
+  try { await request("pulse",{token:current.token}); }
+  catch (error) {
+    if (error.status === 410 && member === current) {
+      setMember(null);
+      toast("연결이 끊겨 방문이 종료됐어요. 다시 입장할 수 있어요.");
+      refresh();
+    }
+  }
+}
+
+join.addEventListener("click",openJoin);
+byId("closeDialog").addEventListener("click",() => { if (!submit.disabled) dialog.close(); });
+dialog.addEventListener("cancel",event => { if (submit.disabled) event.preventDefault(); });
+form.addEventListener("submit",async event => {
+  event.preventDefault();
+  if (submit.disabled) return;
+  submit.disabled = true;
+  const errorBox = byId("joinError");
+  errorBox.hidden = true;
+  try {
+    joinToken ??= Array.from(crypto.getRandomValues(new Uint8Array(32)),byte => byte.toString(16).padStart(2,"0")).join("");
+    const visitor = await request("join",{name:nickname.value,token:joinToken});
+    setMember({...visitor,token:joinToken});
+    joinToken = null;
+    dialog.close();
+    toast(visitor.name+"님, 캠프에 오신 것을 환영해요!");
+    refresh();
+  } catch (error) {
+    if (error.expired) joinToken = null;
+    errorBox.textContent = error.status ? error.message : "연결이 불안정해요. 잠시 후 다시 시도해 주세요.";
+    errorBox.hidden = false;
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+leave.addEventListener("click",async () => {
+  if (!member || leave.disabled) return;
+  leave.disabled = true;
+  try {
+    await request("leave",{token:member.token});
+    setMember(null);
+    toast("캠프에서 퇴장했어요.");
+    refresh();
+  } catch {
+    toast("퇴장을 확인할 수 없어요. 다시 시도해 주세요.");
+  } finally {
+    leave.disabled = false;
+  }
+});
+
+addEventListener("pagehide",() => {
+  if (!member) return;
+  const data = JSON.stringify({token:member.token,reason:"closed"});
+  if (!navigator.sendBeacon?.("/api/leave",data)) {
+    fetch("/api/leave",{method:"POST",body:data,keepalive:true}).catch(() => {});
+  }
+  setMember(null);
+});
+addEventListener("pageshow",event => { if (event.persisted) refresh(); });
+document.addEventListener("visibilitychange",() => {
+  if (!document.hidden) { heartbeat(); refresh(); }
+});
+
+byId("copyButton").addEventListener("click",async () => {
+  if (!link) return toast("캠프에 연결한 뒤 다시 시도해 주세요.");
+  try {
+    if (navigator.clipboard) await navigator.clipboard.writeText(link);
+    else {
+      const field = document.createElement("textarea");
+      field.value = link;
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.append(field);
+      field.select();
+      const copied = document.execCommand("copy");
+      field.remove();
+      if (!copied) throw new Error("Copy unavailable");
+    }
+    toast("입장 링크를 복사했어요.");
+  } catch { prompt("입장 링크를 복사하세요.",link); }
+});
+for (const control of document.querySelectorAll("[data-camera]")) {
+  control.addEventListener("click",() => world?.cameraAction(control.dataset.camera));
+}
+
+refresh();
+heartbeat();
+setInterval(refresh,2200);
+setInterval(heartbeat,12000);
+if (new URLSearchParams(location.search).get("join") === "1") openJoin();

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.env
+.camp-data/
+.sites-runtime/
+*.tgz
