@@ -119,6 +119,7 @@ function render(data) {
   }
   byId("sheetsStatus").textContent = {
     unconfigured:"Google Sheets 미연결",
+    scheduled:"Google Sheets 예약 동기화",
     ready:"Google Sheets 첫 동기화 대기 중",
     synced:"Google Sheets 동기화됨",
     retry:"Google Sheets 재시도 중"

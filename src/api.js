@@ -127,7 +127,8 @@ export async function api(request, env, defer, pageOrigin) {
     all(DB,"SELECT last_success,last_error FROM sheet_sync WHERE id=1")
   ]);
   const configured = Boolean(env.SHEETS_WEBHOOK_URL && env.SHEETS_SECRET);
-  const status = configured ? (sync[0]?.last_error ? "retry" : sync[0]?.last_success ? "synced" : "ready") : "unconfigured";
+  const fallback = env.SHEETS_SYNC_MODE === "scheduled" ? "scheduled" : "unconfigured";
+  const status = configured ? (sync[0]?.last_error ? "retry" : sync[0]?.last_success ? "synced" : "ready") : fallback;
   defer(syncSheets(env));
   return json({active,events,sheets:status,joinOrigin:env.PUBLIC_URL || url.origin});
 }

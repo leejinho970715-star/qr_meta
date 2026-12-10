@@ -205,6 +205,12 @@ export function mountWorld(container) {
   scene.add(new T.Points(stars,new T.PointsMaterial({color:0xe4cbd5,size:.085,transparent:true,opacity:.72})));
   const figures = new Map();
   const projection = new T.Vector3();
+  const labelSizes = new WeakMap();
+  const labelObserver = new ResizeObserver(entries => {
+    for (const {target} of entries) {
+      labelSizes.set(target,{width:target.offsetWidth,height:target.offsetHeight});
+    }
+  });
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let width = 1, height = 1, angle = .30, zoom = 1, pointer = null;
 
@@ -253,6 +259,7 @@ export function mountWorld(container) {
     for (const [id, figure] of figures) {
       if (ids.has(id)) continue;
       world.remove(figure.model);
+      labelObserver.unobserve(figure.label);
       figure.label.remove();
       figures.delete(id);
     }
@@ -263,6 +270,7 @@ export function mountWorld(container) {
         heading.className = "avatar-label";
         heading.textContent = `player(${name})`;
         labels.append(heading);
+        labelObserver.observe(heading);
         const a = slot*2.39996;
         const radius = 5.5 + (slot%6)*.87;
         const [x,z] = seats[slot] ?? [Math.cos(a)*radius,Math.sin(a)*radius*.76];
@@ -271,6 +279,36 @@ export function mountWorld(container) {
         figures.set(id,{model,label:heading,slot});
       }
       figures.get(id).label.classList.toggle("self",id===self);
+    }
+  }
+  function placeLabels(t) {
+    const projected = [];
+    for (const {model,label,slot} of figures.values()) {
+      model.position.y = (.5+Math.sin(t*2.05+slot*.8)*.5)*.073;
+      projection.set(model.position.x,model.position.y+1.91,model.position.z).project(camera);
+      const size = labelSizes.get(label);
+      if (!size || Math.abs(projection.x)>1 || Math.abs(projection.y)>1) {
+        label.style.visibility = "hidden";
+        continue;
+      }
+      const center = (projection.x*.5+.5)*width;
+      const left = T.MathUtils.clamp(center-size.width/2,3,width-size.width-3);
+      const top = (.5-projection.y*.5)*height-size.height;
+      projected.push({label,left,right:left+size.width,top,height:size.height});
+    }
+    const placed = [];
+    for (const box of projected.sort((a,b) => b.top-a.top)) {
+      for (const previous of placed) {
+        const overlapX = box.left < previous.right+3 && box.right+3 > previous.left;
+        const overlapY = box.top < previous.top+previous.height+3 && box.top+box.height+3 > previous.top;
+        if (overlapX && overlapY) box.top = previous.top-box.height-3;
+      }
+      box.label.style.visibility = box.top < 3 ? "hidden" : "";
+      box.label.style.transform = `translate(${box.left}px,${box.top}px)`;
+      if (box.top >= 3) {
+        placed.push(box);
+        placed.sort((a,b) => b.top-a.top);
+      }
     }
   }
   setVisitors([],null);
@@ -290,12 +328,8 @@ export function mountWorld(container) {
       f.position.set(Math.cos(i+t)*age*.85,1.18+age*3.1,1.66+Math.sin(i+t)*age*.73);
       f.scale.setScalar(.013+(1-age)*.039);
     });
+    placeLabels(t);
     renderer.render(scene,camera);
-    for (const {model,label,slot} of figures.values()) {
-      model.position.y = (.5+Math.sin(t*2.05+slot*.8)*.5)*.073;
-      projection.set(model.position.x,model.position.y+1.91,model.position.z).project(camera);
-      label.style.transform = "translate(" + ((projection.x*.5+.5)*width) + "px," + ((.5-projection.y*.5)*height) + "px) translate(-50%,-100%)";
-    }
   });
   return {setVisitors,cameraAction};
 }
