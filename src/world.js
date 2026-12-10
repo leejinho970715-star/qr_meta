@@ -261,7 +261,7 @@ export function mountWorld(container) {
         const model = avatar(world,coats[slot%coats.length],slot);
         const heading = document.createElement("span");
         heading.className = "avatar-label";
-        heading.textContent = name;
+        heading.textContent = `player(${name})`;
         labels.append(heading);
         const a = slot*2.39996;
         const radius = 5.5 + (slot%6)*.87;

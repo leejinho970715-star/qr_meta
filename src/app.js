@@ -2,6 +2,9 @@ import QRCode from "qrcode";
 import {mountWorld} from "./world.js";
 
 const byId = id => document.getElementById(id);
+const apiOrigin = document.querySelector('meta[name="unloop-api-origin"]').content || location.origin;
+const entryUrl = document.querySelector('meta[name="unloop-entry-url"]').content;
+const apiUrl = action => new URL("/api/"+action,apiOrigin);
 const connection = byId("connection");
 const dialog = byId("joinDialog");
 const form = byId("joinForm");
@@ -59,7 +62,7 @@ function openJoin() {
 }
 
 async function request(action, data) {
-  const response = await fetch("/api/"+action,{
+  const response = await fetch(apiUrl(action),{
     ...(data ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)} : {}),
     cache:"no-store",
     signal:AbortSignal.timeout(8000)
@@ -121,7 +124,9 @@ function render(data) {
     retry:"Google Sheets 재시도 중"
   }[data.sheets];
   if (!link || data.joinOrigin !== last?.joinOrigin) {
-    link = new URL("/?join=1",data.joinOrigin).href;
+    const destination = new URL(entryUrl || data.joinOrigin);
+    destination.searchParams.set("join","1");
+    link = destination.href;
     QRCode.toCanvas(byId("qr"),link,{width:132,margin:1,errorCorrectionLevel:"M",color:{dark:"#191827",light:"#fff7e9"}})
       .catch(() => toast("QR 코드를 만들 수 없어요. 입장 링크를 사용해 주세요."));
   }
@@ -201,8 +206,8 @@ leave.addEventListener("click",async () => {
 addEventListener("pagehide",() => {
   if (!member) return;
   const data = JSON.stringify({token:member.token,reason:"closed"});
-  if (!navigator.sendBeacon?.("/api/leave",data)) {
-    fetch("/api/leave",{method:"POST",body:data,keepalive:true}).catch(() => {});
+  if (!navigator.sendBeacon?.(apiUrl("leave"),data)) {
+    fetch(apiUrl("leave"),{method:"POST",body:data,keepalive:true}).catch(() => {});
   }
   setMember(null);
 });

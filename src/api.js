@@ -65,7 +65,7 @@ async function readPayload(request) {
   }
 }
 
-export async function api(request, env, defer) {
+export async function api(request, env, defer, pageOrigin) {
   const url = new URL(request.url);
   const path = url.pathname.slice(5);
   const state = path === "state";
@@ -76,7 +76,7 @@ export async function api(request, env, defer) {
   let body = {};
   if (!state) {
     const origin = request.headers.get("origin");
-    if (origin && origin !== url.origin) return json({message:"같은 사이트에서 다시 시도해 주세요."},403);
+    if (origin && origin !== url.origin && origin !== pageOrigin) return json({message:"같은 사이트에서 다시 시도해 주세요."},403);
     body = await readPayload(request);
     if (!body) return json({message:"요청 내용을 읽을 수 없습니다."},400);
     if (path === "sync") {

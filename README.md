@@ -15,6 +15,10 @@ npm.cmd run dev
 
 공개 캠프를 이 PC의 로컬 화면으로 함께 보고 싶다면 `CAMP_UPSTREAM`에 공개 캠프 주소를 설정합니다. QR, 캐릭터와 방문 기록은 같은 공개 캠프의 데이터를 표시합니다.
 
+## GitHub Pages
+
+`main` 브랜치에 푸시하면 GitHub Actions가 `npm run build:pages`로 전시 프런트엔드를 빌드하고 [GitHub Pages](https://leejinho970715-star.github.io/qr_meta/)에 게시합니다. 실시간 접속과 방문 기록은 기존 공개 UNLOOP 서버를 이용합니다. Pages 주소나 서버 주소를 변경할 경우 `src/urls.js`의 주소를 갱신하고 두 배포판을 모두 다시 게시합니다.
+
 ## Google Sheets 연결
 
 1. 방문을 기록할 Google 스프레드시트를 열고 **확장 프로그램 → Apps Script**에 [Code.gs](google-sheets/Code.gs)의 내용을 붙여 넣습니다.
