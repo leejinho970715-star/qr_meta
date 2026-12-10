@@ -9,7 +9,7 @@ export default {
         return await api(request,env,promise => context.waitUntil(promise.catch(error => console.error(error.message))));
       } catch (error) {
         console.error(error.message);
-        return Response.json({message:"캠프 서버에 잠시 연결할 수 없어요."},{status:503,headers:{"Cache-Control":"no-store"}});
+        return Response.json({message:"전시 서버에 잠시 연결할 수 없어요."},{status:503,headers:{"Cache-Control":"no-store"}});
       }
     }
     const asset = Object.hasOwn(assets,path) ? assets[path] : null;

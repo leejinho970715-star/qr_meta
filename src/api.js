@@ -102,14 +102,14 @@ export async function api(request, env, defer) {
     const [member] = members.length ? members : await all(DB,"SELECT id,name,arrived FROM visits WHERE token=? AND departed IS NULL",body.token);
     if (!member) {
       const [old] = await all(DB,"SELECT id FROM visits WHERE token=?",body.token);
-      return json({message:old ? "이전 방문이 종료됐어요. 다시 입장해 주세요." : "캠프가 가득 찼어요. 잠시 후 다시 시도해 주세요.", expired:Boolean(old)},409);
+      return json({message:old ? "이전 방문이 종료됐어요. 다시 입장해 주세요." : "전시 공간이 가득 찼어요. 잠시 후 다시 시도해 주세요.", expired:Boolean(old)},409);
     }
     defer(syncSheets(env));
     return json(member);
   }
   if (path === "pulse") {
     const [member] = await all(DB,"UPDATE visits SET seen=MAX(seen,?) WHERE token=? AND departed IS NULL RETURNING id",now,body.token);
-    return member ? json({ok:true}) : json({message:"캠프 방문이 종료됐어요."},410);
+    return member ? json({ok:true}) : json({message:"전시 방문이 종료됐어요."},410);
   }
   if (path === "leave") {
     await run(DB,"UPDATE visits SET departed=MAX(seen,?), reason=?, revision=revision+1 WHERE token=? AND departed IS NULL",now,body.reason==="closed" ? "closed" : "left",body.token);

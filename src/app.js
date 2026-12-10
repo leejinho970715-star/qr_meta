@@ -64,7 +64,7 @@ async function request(action, data) {
     cache:"no-store",
     signal:AbortSignal.timeout(8000)
   });
-  if (!response.headers.get("content-type")?.includes("application/json")) throw new Error("캠프 서버에 연결할 수 없어요.");
+  if (!response.headers.get("content-type")?.includes("application/json")) throw new Error("전시 서버에 연결할 수 없어요.");
   const result = await response.json();
   if (!response.ok) throw Object.assign(new Error(result.message),{status:response.status,expired:result.expired});
   return result;
@@ -172,7 +172,7 @@ form.addEventListener("submit",async event => {
     setMember({...visitor,token:joinToken});
     joinToken = null;
     dialog.close();
-    toast(visitor.name+"님, 캠프에 오신 것을 환영해요!");
+    toast(visitor.name+"님, UNLOOP에 오신 것을 환영해요!");
     refresh();
   } catch (error) {
     if (error.expired) joinToken = null;
@@ -189,7 +189,7 @@ leave.addEventListener("click",async () => {
   try {
     await request("leave",{token:member.token});
     setMember(null);
-    toast("캠프에서 퇴장했어요.");
+    toast("전시 공간에서 퇴장했어요.");
     refresh();
   } catch {
     toast("퇴장을 확인할 수 없어요. 다시 시도해 주세요.");
@@ -212,7 +212,7 @@ document.addEventListener("visibilitychange",() => {
 });
 
 byId("copyButton").addEventListener("click",async () => {
-  if (!link) return toast("캠프에 연결한 뒤 다시 시도해 주세요.");
+  if (!link) return toast("전시 서버에 연결한 뒤 다시 시도해 주세요.");
   try {
     if (navigator.clipboard) await navigator.clipboard.writeText(link);
     else {

@@ -4,23 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#10141f">
-  <meta name="description" content="스트레스의 실타래를 풀어내는 체험형 팝업 UNLOOP의 3D 달빛 캠프">
-  <title>UNLOOP · 달빛 캠프</title>
+  <meta name="description" content="스트레스의 실타래를 풀어내는 체험형 전시 UNLOOP의 실시간 3D 공간">
+  <title>UNLOOP</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="wordmark" href="/" aria-label="UNLOOP 달빛 캠프 홈"><span class="brand-icon" aria-hidden="true">☾</span><span>UNLOOP<small>MOONLIGHT CAMP</small></span></a>
+    <a class="wordmark" href="/" aria-label="UNLOOP 홈"><span class="brand-icon" aria-hidden="true">∞</span><span>UNLOOP</span></a>
     <div class="top-actions">
       <span id="connection" class="connection" role="status"><i></i><span>연결 중</span></span>
-      <button class="button primary" id="joinButton" type="button"><span aria-hidden="true">＋</span> 캠프 입장</button>
-      <button class="button quiet" id="leaveButton" type="button" hidden>캠프 퇴장</button>
+      <button class="button primary" id="joinButton" type="button"><span aria-hidden="true">＋</span> 전시 입장</button>
+      <button class="button quiet" id="leaveButton" type="button" hidden>전시 퇴장</button>
     </div>
   </header>
   <main class="layout">
-    <section class="stage" aria-label="3D 캠핑장">
+    <section class="stage" aria-label="UNLOOP 3D 전시 공간">
       <div id="world" class="world"></div>
-      <div class="stage-heading"><p class="eyebrow"><span></span> UNLOOP POP-UP</p><h1>마음의 실타래를<br>풀어내다</h1><p class="stage-description">스트레스의 실타래를 풀어내는 체험형 팝업</p></div>
+      <div class="stage-heading"><p class="eyebrow"><span></span> INTERACTIVE EXHIBITION</p><h1>마음의 실타래를<br>풀어내다</h1><p class="stage-description">스트레스의 실타래를 풀어내는 참여형 행위예술 전시</p></div>
       <div class="stage-live"><i></i><span><strong id="stageCount">0</strong>명 접속 중</span></div>
       <div id="demoNote" class="demo-note">미리보기 캐릭터</div>
       <div class="camera" aria-label="카메라 조작">
@@ -31,12 +31,12 @@
       <span class="stage-help" id="stageHelp">드래그하여 시점 회전</span>
       <p id="worldError" class="world-error" role="status" hidden>이 브라우저에서 3D 화면을 열 수 없습니다. 입장과 방문 기록은 사용할 수 있습니다.</p>
     </section>
-    <aside class="sidebar" aria-label="캠프 정보">
+    <aside class="sidebar" aria-label="전시 정보">
       <section class="panel join-panel">
         <div class="panel-icon" aria-hidden="true">▦</div>
         <h2>UNLOOP 입장</h2>
         <p>휴대폰 카메라로 QR을 스캔하세요.</p>
-        <div class="qr-frame"><canvas id="qr" width="132" height="132" role="img" aria-label="캠프 입장 QR 코드"></canvas></div>
+        <div class="qr-frame"><canvas id="qr" width="132" height="132" role="img" aria-label="UNLOOP 입장 QR 코드"></canvas></div>
         <button class="button copy" id="copyButton" type="button"><span aria-hidden="true">↗</span> 입장 링크 복사</button>
       </section>
       <section class="panel activity-panel">
@@ -46,18 +46,18 @@
       </section>
     </aside>
   </main>
-  <footer class="footer"><span>☾ &nbsp; UNLOOP MOONLIGHT CAMP</span><span>입장 · 퇴장 · 체류 시간 기록</span></footer>
+  <footer class="footer"><span>UNLOOP</span><span>입장 · 퇴장 · 체류 시간 기록</span></footer>
   <dialog id="joinDialog" aria-labelledby="joinTitle">
     <form id="joinForm">
       <button class="dialog-close" id="closeDialog" type="button" aria-label="닫기">×</button>
-      <span class="panel-icon" aria-hidden="true">☾</span>
-      <h2 id="joinTitle">UNLOOP 캠프 입장</h2>
+      <span class="panel-icon" aria-hidden="true">∞</span>
+      <h2 id="joinTitle">UNLOOP 입장</h2>
       <p>캐릭터 위에 표시할 닉네임을 정해 주세요.</p>
       <label for="nickname">닉네임</label>
-      <input id="nickname" name="nickname" maxlength="16" required autocomplete="nickname" placeholder="예: 달빛산책">
+      <input id="nickname" name="nickname" maxlength="16" required autocomplete="nickname" placeholder="예: 실타래">
       <small>닉네임, 입장·퇴장 시각, 체류 시간이 기록됩니다.</small>
       <p id="joinError" class="error" role="alert" hidden></p>
-      <button class="button primary" id="joinSubmit">캠프에 들어가기</button>
+      <button class="button primary" id="joinSubmit">전시 공간에 들어가기</button>
     </form>
   </dialog>
   <div id="toast" class="toast" role="status" hidden></div>

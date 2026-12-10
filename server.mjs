@@ -64,7 +64,7 @@ async function forward(request) {
       "Cache-Control":"no-store"
     }});
   } catch {
-    return Response.json({message:"공개 캠프에 연결할 수 없어요."},{status:503,headers:{"Cache-Control":"no-store"}});
+    return Response.json({message:"공개 전시에 연결할 수 없어요."},{status:503,headers:{"Cache-Control":"no-store"}});
   }
 }
 
@@ -90,11 +90,11 @@ const server = createServer(async (incoming,outgoing) => {
   } catch (error) {
     console.error(error.message);
     if (!outgoing.headersSent) outgoing.writeHead(500,{"Content-Type":"application/json"});
-    outgoing.end(JSON.stringify({message:"캠프 서버에서 오류가 발생했어요."}));
+    outgoing.end(JSON.stringify({message:"전시 서버에서 오류가 발생했어요."}));
   }
 });
 if (!upstream) {
   background(maintain(env));
   setInterval(() => background(maintain(env)),10000).unref();
 }
-server.listen(port,host,() => console.log("Camp ready at http://"+host+":"+server.address().port));
+server.listen(port,host,() => console.log("UNLOOP ready at http://"+host+":"+server.address().port));
