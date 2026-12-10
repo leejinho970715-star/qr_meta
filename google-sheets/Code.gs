@@ -1,23 +1,36 @@
 const TAB = '방문 기록';
 const HEADERS = ['방문 ID', '닉네임', '입장 시각 (KST)', '퇴장 시각 (KST)', '체류 시간 (초)', '종료 사유', '동기화 버전'];
+const CONFIG = {sheetId:'',secretDigest:'',campUrl:''};
 
 function initializeCampSheet() {
-  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  if (!spreadsheet) throw new Error('Google Sheets에서 이 스크립트를 열고 실행해 주세요.');
   const props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('SHEETS_SECRET')) throw new Error('스크립트 속성에 SHEETS_SECRET을 추가해 주세요.');
+  const spreadsheet = CONFIG.sheetId ? SpreadsheetApp.openById(CONFIG.sheetId) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!spreadsheet) throw new Error('Google Sheets에서 이 스크립트를 열고 실행해 주세요.');
+  if (!CONFIG.secretDigest && !props.getProperty('SHEETS_SECRET')) throw new Error('스크립트 속성에 SHEETS_SECRET을 추가해 주세요.');
   const sheet = spreadsheet.getSheetByName(TAB) || spreadsheet.insertSheet(TAB);
   if (sheet.getLastRow() && sheet.getRange(1,1,1,HEADERS.length).getValues()[0].join('|') !== HEADERS.join('|')) {
     throw new Error('기존 방문 기록 탭의 헤더가 다릅니다. 빈 시트를 사용해 주세요.');
   }
-  sheet.getRange(1,1,1,HEADERS.length).setValues([HEADERS]).setBackground('#292338').setFontColor('#ffdfa6').setFontWeight('bold');
-  sheet.setFrozenRows(1);
-  sheet.setColumnWidths(1,HEADERS.length,158);
-  sheet.setColumnWidth(1,260);
-  sheet.setColumnWidths(3,2,190);
-  sheet.hideColumns(7);
+  if (!sheet.getLastRow()) {
+    sheet.getRange(1,1,1,HEADERS.length).setValues([HEADERS]).setBackground('#f2f2f2').setFontWeight('bold');
+    sheet.setFrozenRows(1);
+    sheet.setColumnWidths(1,HEADERS.length,158);
+    sheet.setColumnWidth(1,260);
+    sheet.setColumnWidths(3,2,190);
+    sheet.hideColumns(7);
+  }
   spreadsheet.setSpreadsheetTimeZone('Asia/Seoul');
   props.setProperty('SHEET_ID',spreadsheet.getId());
+}
+
+function matchesSecret_(candidate, stored) {
+  if (typeof candidate !== 'string' || candidate.length > 256) return false;
+  if (!CONFIG.secretDigest) return Boolean(stored) && stored === candidate;
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,candidate,Utilities.Charset.UTF_8)
+    .map(byte => (byte & 255).toString(16).padStart(2,'0')).join('');
+  let difference = 0;
+  for (let i=0; i<digest.length; i++) difference |= digest.charCodeAt(i) ^ CONFIG.secretDigest.charCodeAt(i);
+  return difference === 0 && digest.length === CONFIG.secretDigest.length;
 }
 
 function doPost(e) {
@@ -26,13 +39,13 @@ function doPost(e) {
   let body;
   try { body = JSON.parse(e.postData.contents); }
   catch (_) { return reply_({ok:false}); }
-  if (!secret || !body || body.secret !== secret || !Array.isArray(body.visits) || body.visits.length > 30) {
+  if (!body || !matchesSecret_(body.secret,secret) || !Array.isArray(body.visits) || body.visits.length > 30) {
     return reply_({ok:false});
   }
   const lock = LockService.getScriptLock();
   lock.waitLock(8000);
   try {
-    const sheet = SpreadsheetApp.openById(props.getProperty('SHEET_ID')).getSheetByName(TAB);
+    const sheet = SpreadsheetApp.openById(CONFIG.sheetId || props.getProperty('SHEET_ID')).getSheetByName(TAB);
     const count = sheet.getLastRow() - 1;
     const ids = count ? sheet.getRange(2,1,count,1).getValues().flat() : [];
     const rows = new Map(ids.map((id,index) => [id,index+2]));
@@ -66,7 +79,7 @@ function doPost(e) {
 
 function installCampSyncTrigger() {
   const props = PropertiesService.getScriptProperties();
-  if (!/^https:\/\//.test(props.getProperty('CAMP_URL') || '')) throw new Error('스크립트 속성에 공개 캠프 주소 CAMP_URL을 넣어 주세요.');
+  if (!/^https:\/\//.test(CONFIG.campUrl || props.getProperty('CAMP_URL') || '')) throw new Error('스크립트 속성에 공개 캠프 주소 CAMP_URL을 넣어 주세요.');
   if (!ScriptApp.getProjectTriggers().some(trigger => trigger.getHandlerFunction() === 'syncCamp')) {
     ScriptApp.newTrigger('syncCamp').timeBased().everyMinutes(1).create();
   }
@@ -74,14 +87,9 @@ function installCampSyncTrigger() {
 
 function syncCamp() {
   const props = PropertiesService.getScriptProperties();
-  const url = props.getProperty('CAMP_URL').replace(/\/+$/, '')+'/api/sync';
-  const result = UrlFetchApp.fetch(url,{
-    method:'post',
-    contentType:'application/json',
-    payload:JSON.stringify({secret:props.getProperty('SHEETS_SECRET')}),
-    muteHttpExceptions:true
-  });
-  if (result.getResponseCode() !== 200 || JSON.parse(result.getContentText()).ok !== true) {
+  const url = (CONFIG.campUrl || props.getProperty('CAMP_URL')).replace(/\/+$/, '')+'/api/state';
+  const result = UrlFetchApp.fetch(url,{muteHttpExceptions:true});
+  if (result.getResponseCode() !== 200 || !Array.isArray(JSON.parse(result.getContentText()).active)) {
     throw new Error('캠프 서버가 동기화 요청을 확인하지 못했습니다.');
   }
 }
