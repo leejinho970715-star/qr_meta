@@ -53,6 +53,10 @@ function doPost(e) {
     for (const v of body.visits) {
       const row = rows.get(v.id);
       if (row && Number(sheet.getRange(row,7).getValue()) >= v.revision) continue;
+      if (v.reason === 'deleted') {
+        if (row) sheet.getRange(row,1,1,HEADERS.length).clearContent();
+        continue;
+      }
       const done = v.departed !== null;
       const reason = {left:'버튼 퇴장',closed:'페이지 닫힘',timeout:'연결 끊김'};
       const values = [

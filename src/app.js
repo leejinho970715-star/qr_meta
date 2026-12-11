@@ -7,6 +7,7 @@ const entryUrl = document.querySelector('meta[name="unloop-entry-url"]').content
 const apiUrl = action => new URL("/api/"+action,apiOrigin);
 const connection = byId("connection");
 const dialog = byId("joinDialog");
+const qrDialog = byId("qrDialog");
 const form = byId("joinForm");
 const nickname = byId("nickname");
 const submit = byId("joinSubmit");
@@ -61,6 +62,10 @@ function openJoin() {
   nickname.focus();
 }
 
+function openQr() {
+  if (!member && !qrDialog.open) qrDialog.showModal();
+}
+
 async function request(action, data) {
   const response = await fetch(apiUrl(action),{
     ...(data ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)} : {}),
@@ -107,6 +112,21 @@ function eventRow(event) {
   return row;
 }
 
+function renderEntry(base) {
+  const destination = new URL(base);
+  destination.searchParams.set("join","1");
+  if (destination.href === link) return;
+  link = destination.href;
+  const directLink = byId("entryLink");
+  directLink.href = link;
+  directLink.hidden = false;
+  const colors = {dark:"#191827",light:"#fff7e9"};
+  for (const [id,width] of [["qr",132],["entryQr",224]]) {
+    QRCode.toCanvas(byId(id),link,{width,margin:4,errorCorrectionLevel:"M",color:colors})
+      .catch(() => toast("QR 코드를 만들 수 없어요. 입장 링크를 사용해 주세요."));
+  }
+}
+
 function render(data) {
   if (JSON.stringify(last?.active) !== JSON.stringify(data.active)) {
     world?.setVisitors(data.active,member?.id);
@@ -119,18 +139,12 @@ function render(data) {
   }
   byId("sheetsStatus").textContent = {
     unconfigured:"Google Sheets 미연결",
-    scheduled:"Google Sheets 예약 동기화",
+    scheduled:"Google Sheets 약 5분마다 갱신",
     ready:"Google Sheets 첫 동기화 대기 중",
     synced:"Google Sheets 동기화됨",
     retry:"Google Sheets 재시도 중"
   }[data.sheets];
-  if (!link || data.joinOrigin !== last?.joinOrigin) {
-    const destination = new URL(entryUrl || data.joinOrigin);
-    destination.searchParams.set("join","1");
-    link = destination.href;
-    QRCode.toCanvas(byId("qr"),link,{width:132,margin:1,errorCorrectionLevel:"M",color:{dark:"#191827",light:"#fff7e9"}})
-      .catch(() => toast("QR 코드를 만들 수 없어요. 입장 링크를 사용해 주세요."));
-  }
+  renderEntry(entryUrl || data.joinOrigin);
   last = data;
 }
 
@@ -163,7 +177,8 @@ async function heartbeat() {
   }
 }
 
-join.addEventListener("click",openJoin);
+join.addEventListener("click",openQr);
+byId("closeQrDialog").addEventListener("click",() => qrDialog.close());
 byId("closeDialog").addEventListener("click",() => { if (!submit.disabled) dialog.close(); });
 dialog.addEventListener("cancel",event => { if (submit.disabled) event.preventDefault(); });
 form.addEventListener("submit",async event => {
@@ -239,8 +254,10 @@ for (const control of document.querySelectorAll("[data-camera]")) {
   control.addEventListener("click",() => world?.cameraAction(control.dataset.camera));
 }
 
+if (entryUrl) renderEntry(entryUrl);
 refresh();
 heartbeat();
 setInterval(refresh,2200);
 setInterval(heartbeat,12000);
 if (new URLSearchParams(location.search).get("join") === "1") openJoin();
+else if (location.protocol === "https:") openQr();

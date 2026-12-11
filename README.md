@@ -19,6 +19,16 @@ npm.cmd run dev
 
 `main` 브랜치에 푸시하면 GitHub Actions가 `npm run build:pages`로 전시 프런트엔드를 빌드하고 [GitHub Pages](https://leejinho970715-star.github.io/qr_meta/)에 게시합니다. 실시간 접속과 방문 기록은 기존 공개 UNLOOP 서버를 이용합니다. Pages 주소나 서버 주소를 변경할 경우 `src/urls.js`의 주소를 갱신하고 두 배포판을 모두 다시 게시합니다.
 
+## Vercel
+
+`vercel.json`은 `npm run build:vercel`로 빌드한 `dist/vercel`을 게시합니다. Git에 연결된 [Vercel 운영 주소](https://qr-meta.vercel.app/)는 GitHub Pages와 같은 실시간 서버를 이용합니다.
+
+## 출결 관리
+
+전시 화면의 **Google Sheets 열기**로 운영 시트에 바로 접근할 수 있습니다. 사이트의 방문 기록은 실시간으로 표시되고 운영 시트는 약 5분 간격으로 갱신됩니다.
+
+**출결 관리**는 Sites의 ChatGPT 로그인과 서버의 `ATTENDANCE_ADMIN_EMAIL`을 사용합니다. 서버에서 선택한 방문 데이터를 삭제하고 방문 ID로 운영 시트의 해당 행을 지웁니다. 시트에 직접 지운 행은 다음 동기화로 다시 채워질 수 있으므로 삭제는 출결 관리 화면에서 합니다.
+
 ## Google Sheets 연결
 
 1. 방문을 기록할 Google 스프레드시트를 열고 **확장 프로그램 → Apps Script**에 [Code.gs](google-sheets/Code.gs)의 내용을 붙여 넣습니다.

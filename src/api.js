@@ -2,11 +2,11 @@ const timeout = 60_000;
 const capacity = 80;
 const cleanName = /^[\p{L}\p{N}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}\u200D\uFE0F _.\-·]+$/u;
 const validToken = /^[a-f0-9]{64}$/;
-const json = (body, status = 200) => Response.json(body, {
+export const json = (body, status = 200) => Response.json(body, {
   status,
   headers: {"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}
 });
-const all = async (db, sql, ...params) => (await db.prepare(sql).bind(...params).all()).results;
+export const all = async (db, sql, ...params) => (await db.prepare(sql).bind(...params).all()).results;
 const run = (db, sql, ...params) => db.prepare(sql).bind(...params).run();
 
 function expire(db, now) {
@@ -44,7 +44,7 @@ export async function maintain(env) {
   await syncSheets(env);
 }
 
-async function readPayload(request) {
+export async function readPayload(request) {
   let size = 0;
   let payload = "";
   const stream = request.body?.getReader();
@@ -119,10 +119,10 @@ export async function api(request, env, defer, pageOrigin) {
   const [active,events,sync] = await Promise.all([
     all(DB,"SELECT id,name,slot FROM visits WHERE departed IS NULL ORDER BY arrived,id"),
     all(DB,`SELECT * FROM (
-      SELECT id,name,arrived AS at,'join' AS type,NULL AS seconds,NULL AS reason FROM visits ORDER BY arrived DESC LIMIT 30
+      SELECT id,name,arrived AS at,'join' AS type,NULL AS seconds,NULL AS reason FROM visits WHERE reason IS NOT 'deleted' ORDER BY arrived DESC LIMIT 30
     ) UNION ALL SELECT * FROM (
       SELECT id,name,departed AS at,'leave' AS type,CAST((departed-arrived)/1000 AS INTEGER) AS seconds,reason
-      FROM visits WHERE departed IS NOT NULL ORDER BY departed DESC LIMIT 30
+      FROM visits WHERE departed IS NOT NULL AND reason IS NOT 'deleted' ORDER BY departed DESC LIMIT 30
     ) ORDER BY at DESC, type DESC, id LIMIT 30`),
     all(DB,"SELECT last_success,last_error FROM sheet_sync WHERE id=1")
   ]);

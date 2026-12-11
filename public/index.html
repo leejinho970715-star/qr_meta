@@ -55,12 +55,25 @@
       </section>
       <section class="panel activity-panel">
         <div class="activity-header"><div class="panel-icon" aria-hidden="true">◷</div><div><h2>실시간 방문 기록</h2><p id="sheetsStatus">Google Sheets 미연결</p></div><span class="pulse" aria-hidden="true"></span></div>
+        <div class="attendance-links">
+          <a class="button quiet" href="__UNLOOP_SHEET_URL__" target="_blank" rel="noopener">Google Sheets 열기</a>
+          <a class="button quiet" href="__UNLOOP_ATTENDANCE_URL__" target="_blank" rel="noopener">출결 관리</a>
+        </div>
         <div id="activity" class="activity-list"></div>
         <div class="empty" id="emptyActivity"><span aria-hidden="true">✧</span><div>아직 방문 기록이 없어요<small>입장과 퇴장 기록이 여기에 표시돼요.</small></div></div>
       </section>
     </aside>
   </main>
   <footer class="footer"><span>UNLOOP</span><span>입장 · 퇴장 · 체류 시간 기록</span></footer>
+  <dialog id="qrDialog" aria-labelledby="qrTitle">
+    <section class="qr-dialog-content">
+      <button class="dialog-close" id="closeQrDialog" type="button" aria-label="닫기">×</button>
+      <h2 id="qrTitle">UNLOOP 입장 QR</h2>
+      <p>휴대폰으로 QR을 스캔하면 닉네임 입력 화면이 열립니다.</p>
+      <div class="qr-frame qr-frame-large"><canvas id="entryQr" width="224" height="224" role="img" aria-label="UNLOOP 입장 QR 코드"></canvas></div>
+      <a class="button quiet" id="entryLink" hidden>이 기기에서 입장하기</a>
+    </section>
+  </dialog>
   <dialog id="joinDialog" aria-labelledby="joinTitle">
     <form id="joinForm">
       <button class="dialog-close" id="closeDialog" type="button" aria-label="닫기">×</button>

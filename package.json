@@ -4,11 +4,12 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": "24.x"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:pages": "node scripts/build.mjs --pages",
+    "build:vercel": "node scripts/build.mjs --vercel",
     "start": "node --env-file-if-exists=.env server.mjs",
     "dev": "npm run build && npm start",
     "test": "node --test"
