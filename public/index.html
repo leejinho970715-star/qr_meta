@@ -34,9 +34,12 @@
   <main class="layout">
     <section class="stage" aria-label="UNLOOP 3D 전시 공간">
       <div id="world" class="world"></div>
-      <div class="stage-heading"><p class="eyebrow"><span></span> INTERACTIVE EXHIBITION</p><h1>마음의 실타래를<br>풀어내다</h1><p class="stage-description">스트레스의 실타래를 풀어내는 참여형 행위예술 전시</p></div>
+      <div class="stage-heading"><p class="eyebrow"><span></span> INTERACTIVE EXHIBITION</p><p class="stage-description">스트레스의 실타래를 풀어내는 참여형 행위예술 전시</p></div>
       <div class="stage-live"><i></i><span><strong id="stageCount">0</strong>명 접속 중</span></div>
-      <div id="demoNote" class="demo-note">미리보기 캐릭터</div>
+      <div class="stage-preview" id="stagePreview" hidden>
+        <span id="demoNote" class="demo-note" hidden>미리보기 캐릭터</span>
+        <button class="button quiet" id="demoToggle" type="button">기본 캐릭터 표시</button>
+      </div>
       <div class="camera" aria-label="카메라 조작">
         <button type="button" data-camera="in" aria-label="확대" title="확대">＋</button>
         <button type="button" data-camera="out" aria-label="축소" title="축소">−</button>

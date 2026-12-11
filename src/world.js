@@ -1,7 +1,8 @@
 import * as T from "three";
 
 const coats = [0xe38a75, 0x729e8a, 0xeeb367, 0x827eaf, 0x7396bc, 0xc96c87];
-const sample = ["별사탕", "밤산책", "초승달", "도토리", "솜구름", "모닥이", "작은별", "오로라"];
+const sampleVisitors = ["별사탕", "밤산책", "초승달", "도토리", "솜구름", "모닥이", "작은별", "오로라"]
+  .map((name,slot) => ({id:"demo-"+slot,name,slot}));
 const shades = [0xf4bd96, 0xdfa681, 0xab735f, 0xffcfaa];
 const seats = [
   [-2.9, 3.6], [.2, 4.6], [3.2, 3.4], [-4.4, 1.2], [4.3, .6], [-.8, -.7],
@@ -253,8 +254,8 @@ export function mountWorld(container) {
     updateCamera();
   }
 
-  function setVisitors(visitors, self) {
-    const list = visitors.length ? visitors : sample.map((name,slot) => ({id:"demo-"+slot,name,slot}));
+  function setVisitors(visitors, self, preview) {
+    const list = preview && !visitors.length ? sampleVisitors : visitors;
     const ids = new Set(list.map(visitor => visitor.id));
     for (const [id, figure] of figures) {
       if (ids.has(id)) continue;
@@ -311,7 +312,6 @@ export function mountWorld(container) {
       }
     }
   }
-  setVisitors([],null);
   renderer.setAnimationLoop(timestamp => {
     clock.update(timestamp);
     const t = reducedMotion ? 0 : clock.getElapsed();

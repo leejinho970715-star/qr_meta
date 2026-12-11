@@ -13,11 +13,15 @@ const nickname = byId("nickname");
 const submit = byId("joinSubmit");
 const leave = byId("leaveButton");
 const join = byId("joinButton");
+const demoToggle = byId("demoToggle");
 const storageKey = "dalbit-visit";
+const demoStorageKey = "unloop-demo-avatars";
 const clock = new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",hourCycle:"h23",hour:"2-digit",minute:"2-digit",second:"2-digit"});
 const fullDate = new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"medium",timeStyle:"medium"});
 let member = null;
 try { member = JSON.parse(sessionStorage.getItem(storageKey)); } catch {}
+let showDemo = false;
+try { showDemo = localStorage.getItem(demoStorageKey) === "1"; } catch {}
 let joinToken = null;
 let link = "";
 let last = null;
@@ -27,12 +31,21 @@ let world;
 
 try {
   world = mountWorld(byId("world"));
+  byId("stagePreview").hidden = false;
+  renderVisitors();
 } catch (error) {
   console.warn("3D 화면을 초기화하지 못했습니다.",error);
   byId("worldError").hidden = false;
   document.querySelector(".camera").hidden = true;
   byId("stageHelp").hidden = true;
-  byId("demoNote").hidden = true;
+}
+
+function renderVisitors(active = last?.active) {
+  if (!world) return;
+  const preview = showDemo && active?.length === 0;
+  world.setVisitors(active ?? [],member?.id,preview);
+  demoToggle.textContent = showDemo ? "기본 캐릭터 숨기기" : "기본 캐릭터 표시";
+  byId("demoNote").hidden = !preview;
 }
 
 function setMember(value) {
@@ -43,7 +56,7 @@ function setMember(value) {
   } catch {}
   join.hidden = Boolean(value);
   leave.hidden = !value;
-  if (last) world?.setVisitors(last.active,value?.id);
+  renderVisitors();
 }
 setMember(member);
 
@@ -129,9 +142,8 @@ function renderEntry(base) {
 
 function render(data) {
   if (JSON.stringify(last?.active) !== JSON.stringify(data.active)) {
-    world?.setVisitors(data.active,member?.id);
+    renderVisitors(data.active);
     byId("stageCount").textContent = data.active.length;
-    byId("demoNote").hidden = !world || data.active.length > 0;
   }
   if (JSON.stringify(last?.events) !== JSON.stringify(data.events)) {
     byId("activity").replaceChildren(...data.events.map(eventRow));
@@ -178,6 +190,11 @@ async function heartbeat() {
 }
 
 join.addEventListener("click",openQr);
+demoToggle.addEventListener("click",() => {
+  showDemo = !showDemo;
+  try { localStorage.setItem(demoStorageKey,showDemo ? "1" : "0"); } catch {}
+  renderVisitors();
+});
 byId("closeQrDialog").addEventListener("click",() => qrDialog.close());
 byId("closeDialog").addEventListener("click",() => { if (!submit.disabled) dialog.close(); });
 dialog.addEventListener("cancel",event => { if (submit.disabled) event.preventDefault(); });
