@@ -1,7 +1,8 @@
 import assets from "../dist/server/assets.js";
 import {api,maintain} from "./api.js";
 import {exhibitionPages,exhibitionServer,exhibitionVercel} from "./urls.js";
-import {attendanceApi,attendanceAccess} from "./attendance.js";
+import {attendanceApi} from "./attendance.js";
+import {attendanceConfigured,attendanceSession,hasAttendanceSession} from "./attendance-auth.js";
 
 const publicOrigins = new Set([exhibitionPages,exhibitionVercel].map(link=>new URL(link).origin));
 const pageRoutes = new Set(["/api/state","/api/join","/api/pulse","/api/leave"]);
@@ -20,21 +21,19 @@ export default {
     const path = new URL(request.url).pathname;
     const attendancePage = path === "/attendance";
     const attendanceRoute = path.startsWith("/api/attendance/");
-    if (attendancePage || attendanceRoute) {
-      const access = attendanceAccess(request,env,backendOrigin);
-      if (access !== 200) {
-        if (attendancePage && access === 401) return new Response(null,{status:302,headers:{Location:"/signin-with-chatgpt?return_to=%2Fattendance","Cache-Control":"no-store"}});
-        const message = access === 503 ? "운영자 출결 관리가 설정되지 않았습니다." : "출결 관리에는 운영자 계정이 필요합니다.";
-        return attendanceRoute ? Response.json({message},{status:access,headers:{"Cache-Control":"no-store"}})
-          : new Response(message,{status:access,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
-      }
-      if (attendanceRoute) {
-        try {
-          return await attendanceApi(request,env,promise => context.waitUntil(promise.catch(error => console.error(error.message))));
-        } catch (error) {
-          console.error(error.message);
-          return Response.json({message:"출결 기록을 처리하지 못했습니다."},{status:503,headers:{"Cache-Control":"no-store"}});
-        }
+    if ((attendancePage || attendanceRoute) && new URL(request.url).origin !== backendOrigin) {
+      return new Response(null,{status:403,headers:{"Cache-Control":"no-store"}});
+    }
+    if (attendanceRoute) {
+      const failure = (message,status) => Response.json({message},{status,headers:{"Cache-Control":"no-store"}});
+      if (!attendanceConfigured(env)) return failure("출결 관리 비밀번호가 설정되지 않았습니다.",503);
+      try {
+        if (path === "/api/attendance/login" || path === "/api/attendance/logout") return await attendanceSession(request,env);
+        if (!await hasAttendanceSession(request,env)) return failure("출결 관리 비밀번호를 입력해 주세요.",401);
+        return await attendanceApi(request,env,promise => context.waitUntil(promise.catch(error => console.error(error.message))));
+      } catch (error) {
+        console.error(error.message);
+        return failure("출결 기록을 처리하지 못했습니다.",503);
       }
     }
     if (path.startsWith("/api/")) {

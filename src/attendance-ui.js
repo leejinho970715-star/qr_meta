@@ -6,6 +6,12 @@ const rows = byId("visitRows");
 const previous = byId("previous");
 const next = byId("next");
 const confirmRemoval = byId("removeDialog");
+const login = byId("attendanceLogin");
+const password = byId("attendancePassword");
+const loginButton = byId("attendanceLoginButton");
+const loginStatus = byId("attendanceLoginStatus");
+const logout = byId("attendanceLogout");
+const authenticatedSections = ["attendanceLinks","attendanceInstructions","attendanceRecords"].map(byId);
 const date = new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",dateStyle:"short",timeStyle:"medium"});
 const cursors = [null];
 let pageIndex = 0;
@@ -32,8 +38,30 @@ async function request(path,options) {
   const response = await fetch("/api/attendance/"+path,{cache:"no-store",...options});
   if (!response.headers.get("content-type")?.includes("application/json")) throw new Error("운영자 페이지를 새로고침해 주세요.");
   const result = await response.json();
-  if (!response.ok) throw new Error(result.message);
+  if (!response.ok) {
+    if (response.status === 401 && path !== "login") showLogin();
+    throw Object.assign(new Error(result.message),{status:response.status});
+  }
   return result;
+}
+
+function showLogin() {
+  authenticatedSections.forEach(section=>{section.hidden = true;});
+  rows.replaceChildren();
+  cursors.splice(1);
+  pageIndex = 0;
+  nextCursor = null;
+  login.hidden = false;
+  password.focus();
+}
+
+function showRecords() {
+  login.hidden = true;
+  authenticatedSections.forEach(section=>{section.hidden = false;});
+}
+
+function post(path,body) {
+  return request(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
 }
 
 function rowFor(visit) {
@@ -61,9 +89,15 @@ async function load(index,message) {
     nextCursor = result.next;
     rows.replaceChildren(...result.visits.map(rowFor));
     status.textContent = message || (result.visits.length ? "이 페이지에 "+result.visits.length+"건 표시됨" : "방문 기록이 없습니다.");
+    showRecords();
   } catch (error) {
     status.textContent = error.message;
+    if (byId("attendanceRecords").hidden) {
+      showLogin();
+      loginStatus.textContent = error.status === 401 && !byId("attendanceOpening").hidden ? "" : error.message;
+    }
   } finally {
+    byId("attendanceOpening").hidden = true;
     busy = false;
     selection();
   }
@@ -101,6 +135,33 @@ confirmRemoval.addEventListener("close",async () => {
     status.textContent = error.message;
     busy = false;
     selection();
+  }
+});
+login.addEventListener("submit",async event => {
+  event.preventDefault();
+  loginButton.disabled = true;
+  loginStatus.textContent = "";
+  try {
+    await post("login",{password:password.value});
+    password.value = "";
+    await load(0);
+  } catch (error) {
+    loginStatus.textContent = error.message;
+    password.select();
+  } finally {
+    loginButton.disabled = false;
+  }
+});
+logout.addEventListener("click",async () => {
+  logout.disabled = true;
+  try {
+    await post("logout",{});
+    loginStatus.textContent = "";
+    showLogin();
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    logout.disabled = false;
   }
 });
 load(0);

@@ -3,16 +3,6 @@ import {all,json,readPayload,syncSheets} from "./api.js";
 const pageSize = 40;
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
-export function attendanceAccess(request,env,backendOrigin) {
-  if (new URL(request.url).origin !== backendOrigin) return 403;
-  const admin = env.ATTENDANCE_ADMIN_EMAIL?.trim().toLowerCase();
-  if (!admin) return 503;
-  const email = request.headers.get("oai-authenticated-user-email")?.trim().toLowerCase();
-  const id = request.headers.get("oai-authenticated-user-id");
-  if (!id || !email) return 401;
-  return email === admin ? 200 : 403;
-}
-
 export async function attendanceApi(request,env,defer) {
   const url = new URL(request.url);
   const db = env.DB;
